@@ -334,11 +334,11 @@ struct Settings
 {
 	k2ge_render::Aspect aspect = k2ge_render::Aspect::Wide16x9;
 	ScaleMode scale_mode = ScaleMode::Sharp;
-	double frame_delay = -1;                      // see parse_frame_delay
+	double frame_delaScale 0;                      // see parse_frame_delay
 	int audio_latency = AUDIO_LATENCY_DEFAULT;    // frames
 	bool drop_dash = false;
 	int refresh = 60;                             // see parse_refresh
-	int vsync = 0;                                // 0: auto, 1: on, 2: off (see parse_vsync)
+	int vsync = 2;                                // 0: auto, 1: on, 2: off (see parse_vsync)
 	fs::path rom;                                 // where the cartridge was last found
 };
 

@@ -3,11 +3,16 @@ package com.sega.sonicpocketadventure;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -41,28 +46,65 @@ public class SonicPocketActivity extends Activity {
             return;
         }
 
-        LinearLayout layout = new LinearLayout(this);
-        layout.setOrientation(LinearLayout.VERTICAL);
-        layout.setGravity(Gravity.CENTER);
-        layout.setPadding(48, 48, 48, 48);
+        FrameLayout root = new FrameLayout(this);
+        root.setBackgroundColor(Color.WHITE);
+
+        ImageView bgImage = new ImageView(this);
+        bgImage.setImageResource(R.drawable.romgate_bg);
+        bgImage.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        root.addView(bgImage, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT));
+
+        View scrim = new View(this);
+        scrim.setBackgroundColor(Color.parseColor("#66000000"));
+        root.addView(scrim, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT));
+
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setGravity(Gravity.CENTER);
+        card.setPadding(64, 44, 64, 44);
+
+        GradientDrawable cardBg = new GradientDrawable();
+        cardBg.setColor(Color.parseColor("#E60F172A"));
+        cardBg.setCornerRadius(28f);
+        cardBg.setStroke(3, Color.parseColor("#3B82F6"));
+        card.setBackground(cardBg);
 
         statusText = new TextView(this);
         statusText.setText("Select your Sonic Pocket Adventure ROM to continue.");
+        statusText.setTextColor(Color.WHITE);
         statusText.setGravity(Gravity.CENTER);
-        statusText.setTextSize(16);
-        layout.addView(statusText);
+        statusText.setTextSize(17);
+        statusText.setPadding(0, 0, 0, 28);
+        card.addView(statusText);
 
         Button pickButton = new Button(this);
         pickButton.setText("Select ROM");
+        pickButton.setTextColor(Color.WHITE);
+        GradientDrawable btnBg = new GradientDrawable();
+        btnBg.setColor(Color.parseColor("#2563EB"));
+        btnBg.setCornerRadius(20f);
+        pickButton.setBackground(btnBg);
+        pickButton.setPadding(64, 22, 64, 22);
         pickButton.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 openRomPicker();
             }
         });
-        layout.addView(pickButton);
+        card.addView(pickButton);
 
-        setContentView(layout);
+        FrameLayout.LayoutParams cardParams = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        cardParams.setMargins(48, 48, 48, 64);
+        root.addView(card, cardParams);
+
+        setContentView(root);
     }
 
     private File romFile() {

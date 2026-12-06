@@ -13,7 +13,7 @@ import java.io.InputStream;
 public class SonicPocketActivity extends Activity {
 
     private static final int PICK_ROM_REQUEST = 1001;
-    static final String ROM_NAME = "sonic.ngc";
+    static final String ROM_NAME = "Sonic The Hedgehog - Pocket Adventure (World) (En,Ja).ngc";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {

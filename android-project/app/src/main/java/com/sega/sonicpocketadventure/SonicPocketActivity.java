@@ -25,7 +25,7 @@ public class SonicPocketActivity extends Activity {
     private static final String PREF_KEY_VERIFIED = "rom_verified";
     private static final int PICK_ROM_REQUEST = 1001;
 
-    private static final String ROM_NAME = "Sonic The Hedgehog - Pocket Adventure (World) (En,Ja).ngc";
+    static final String ROM_NAME = "Sonic The Hedgehog - Pocket Adventure (World) (En,Ja).ngc";
     private static final int EXPECTED_SIZE = 2097152;
     private static final long EXPECTED_CRC32 = 0x8bd22145L;
 

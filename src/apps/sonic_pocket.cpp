@@ -334,7 +334,7 @@ struct Settings
 {
 	k2ge_render::Aspect aspect = k2ge_render::Aspect::Wide16x9;
 	ScaleMode scale_mode = ScaleMode::Sharp;
-	double frame_delay 0;                      // see parse_frame_delay
+	double frame_delay = 0;                      // see parse_frame_delay
 	int audio_latency = AUDIO_LATENCY_DEFAULT;    // frames
 	bool drop_dash = false;
 	int refresh = 60;                             // see parse_refresh

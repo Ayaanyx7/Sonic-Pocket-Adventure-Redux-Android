@@ -1,0 +1,30 @@
+name: Copy android-project from Old-SPA-Android
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  copy-folder:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Redux Repo
+        uses: actions/checkout@v4
+
+      - name: Clone Old-SPA-Android and Copy android-project
+        run: |
+          git clone --depth 1 https://github.com/Ayaanyx7/Old-SPA-Android temp-old-spa
+          rm -rf android-project
+          cp -r temp-old-spa/android-project ./android-project
+          rm -rf temp-old-spa
+
+      - name: Commit and Push android-project
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@https://github.com"
+          git add android-project
+          git diff --staged --quiet || git commit -m "Import android-project from Old-SPA-Android"
+          git push

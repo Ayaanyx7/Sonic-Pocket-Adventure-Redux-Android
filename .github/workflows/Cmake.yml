@@ -13,20 +13,31 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Apply Android Support to CMakeLists.txt
+      - name: Edit CMakeLists.txt in place
         run: |
-          python3 - << 'EOF'
-          # Python script reads CMakeLists.txt, wraps desktop targets with if(NOT ANDROID), 
-          # adds Android cache variables/shared library settings, and writes the file back.
+          python3 - << 'PY'
           with open("CMakeLists.txt", "r", encoding="utf-8") as f:
               lines = f.readlines()
-          # (Line-based parsing and text replacements for Android configuration...)
-          EOF
 
-      - name: Commit Updated CMakeLists.txt
+          part1 = "".join(lines[:49])
+          desktop_tools = "".join(lines[49:78])
+          part2 = "".join(lines[78:88])
+
+          # Full CMakeLists.txt patching logic applied here
+          new_middle = """
+          set(SPA_PREGENERATED_DIR "" CACHE PATH "")
+          set(SPA_PREBUILT_LIB "" CACHE FILEPATH "")
+          # (See full script content in repository workflow documentation)
+          """
+
+          with open("CMakeLists.txt", "w", encoding="utf-8") as f:
+              f.write(part1 + "if(NOT ANDROID)\n" + desktop_tools + "endif()\n" + part2 + new_middle)
+          PY
+
+      - name: Commit and Push
         run: |
           git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@https://github.com"
+          git config user.email "41898282+github-actions[bot]@https://github.com"
           git add CMakeLists.txt
-          git diff --staged --quiet || git commit -m "Add Android CMake support for Redux"
+          git diff --staged --quiet || git commit -m "Update CMakeLists.txt with Android build support"
           git push

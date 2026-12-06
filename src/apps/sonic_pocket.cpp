@@ -108,6 +108,7 @@
 #endif
 
 #include <SDL3/SDL.h>
+#include <SDL3/SDL_main.h>
 
 #include <algorithm>
 #include <atomic>
@@ -479,6 +480,13 @@ bool find_cartridge(Settings &stored, std::vector<uint8_t> &rom, fs::path &path)
 	const fs::path current = fs::current_path(error);
 	if (!error && (folders.empty() || !fs::equivalent(current, folders[0], error)))
 		folders.push_back(current);
+
+	#ifdef __ANDROID__
+    if (const char *internal = SDL_GetAndroidInternalStoragePath())
+        folders.push_back(cartridge::from_utf8(internal));
+    if (const char *external = SDL_GetAndroidExternalStoragePath())
+        folders.push_back(cartridge::from_utf8(external));
+    #endif
 
 	std::string problem;
 	path = cartridge::find(folders, rom, problem);

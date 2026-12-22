@@ -477,15 +477,25 @@ std::vector<uint8_t> read_file(const fs::path &path)
 
 fs::path save_path()
 {
+#ifdef __ANDROID__
+	// Places saves and settings in /storage/emulated/0/SPA/ (or app external storage fallback)
+	fs::path dir = "/storage/emulated/0/SPA";
+	std::error_code ec;
+	fs::create_directories(dir, ec);
+	if (!ec)
+		return dir / "flash_save.bin";
+
+	if (const char *ext = SDL_GetAndroidExternalStoragePath())
+	{
+		dir = fs::path(ext) / "SPA";
+		fs::create_directories(dir, ec);
+		return dir / "flash_save.bin";
+	}
+#endif
 	char *pref = SDL_GetPrefPath("SonicPocket", "SonicPocket");
 	fs::path path = pref ? fs::path(pref) / "flash_save.bin" : fs::path("flash_save.bin");
 	SDL_free(pref);
 	return path;
-}
-
-fs::path settings_path()
-{
-	return save_path().replace_filename("settings.txt");
 }
 
 // What is remembered between runs, in a file of `key=value` lines. The aspect

@@ -109,6 +109,7 @@
 
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
+#include "touch_sprites.h"
 
 #include <algorithm>
 #include <atomic>
@@ -198,6 +199,166 @@ public:
 private:
 	std::vector<double> m_values;
 };
+
+#ifdef __ANDROID__
+struct TouchControls
+{
+	SDL_Texture *tex_a = nullptr, *tex_b = nullptr;
+	SDL_Texture *tex_base = nullptr, *tex_nub = nullptr;
+	SDL_Texture *tex_start = nullptr;
+
+	SDL_FingerID joy_finger = 0;
+	bool joy_active = false;
+	float joy_dx = 0.0f, joy_dy = 0.0f;
+
+	struct ActiveTouch { SDL_FingerID id; float x, y; };
+	std::vector<ActiveTouch> fingers;
+
+	// Layout in physical screen pixels (uncoupled from 16:9 / 16:10 / Original)
+	float base_cx = 0, base_cy = 0, base_r = 0;
+	float a_cx = 0, a_cy = 0, btn_r = 0;
+	float b_cx = 0, b_cy = 0;
+	SDL_FRect start_rect{};
+
+	void init(SDL_Renderer *renderer)
+	{
+		SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0");
+		auto make_tex = [&](int w, int h, const uint8_t *rgba) {
+			SDL_Surface *s = SDL_CreateSurfaceFrom(w, h, SDL_PIXELFORMAT_RGBA32, const_cast<uint8_t *>(rgba), w * 4);
+			SDL_Texture *t = SDL_CreateTextureFromSurface(renderer, s);
+			SDL_DestroySurface(s);
+			SDL_SetTextureScaleMode(t, SDL_SCALEMODE_NEAREST);
+			SDL_SetTextureBlendMode(t, SDL_BLENDMODE_BLEND);
+			return t;
+		};
+		tex_a = make_tex(SPRITE_BTN_A_W, SPRITE_BTN_A_H, SPRITE_BTN_A_RGBA);
+		tex_b = make_tex(SPRITE_BTN_B_W, SPRITE_BTN_B_H, SPRITE_BTN_B_RGBA);
+		tex_base = make_tex(SPRITE_JOY_BASE_W, SPRITE_JOY_BASE_H, SPRITE_JOY_BASE_RGBA);
+		tex_nub = make_tex(SPRITE_JOY_NUB_W, SPRITE_JOY_NUB_H, SPRITE_JOY_NUB_RGBA);
+		tex_start = make_tex(SPRITE_START_W, SPRITE_START_H, SPRITE_START_RGBA);
+	}
+
+	void destroy()
+	{
+		for (SDL_Texture *t : { tex_a, tex_b, tex_base, tex_nub, tex_start })
+			if (t) SDL_DestroyTexture(t);
+	}
+
+	void update_layout(SDL_Renderer *renderer)
+	{
+		int out_w = 0, out_h = 0;
+		SDL_GetRenderOutputSize(renderer, &out_w, &out_h);
+		const float dp = std::min(out_w, out_h) / 360.0f;
+
+		const float margin = 24.0f * dp;
+		base_r = 56.0f * dp;
+		base_cx = margin + base_r;
+		base_cy = out_h - margin - base_r;
+
+		btn_r = 36.0f * dp;
+		a_cx = out_w - margin - btn_r;
+		a_cy = out_h - margin - btn_r * 1.65f;
+		b_cx = out_w - margin - btn_r * 3.15f;
+		b_cy = out_h - margin - btn_r * 1.15f;
+
+		const float sw = 58.0f * dp;
+		const float sh = sw * (static_cast<float>(SPRITE_START_H) / SPRITE_START_W);
+		start_rect = { (out_w - sw) * 0.5f, margin * 0.65f, sw, sh };
+	}
+
+	void handle_event(const SDL_Event &ev, SDL_Renderer *renderer)
+	{
+		int out_w = 0, out_h = 0;
+		SDL_GetRenderOutputSize(renderer, &out_w, &out_h);
+		update_layout(renderer);
+
+		if (ev.type == SDL_EVENT_FINGER_DOWN || ev.type == SDL_EVENT_FINGER_MOTION)
+		{
+			const float px = ev.tfinger.x * out_w;
+			const float py = ev.tfinger.y * out_h;
+
+			if (ev.type == SDL_EVENT_FINGER_DOWN && !joy_active &&
+				std::hypot(px - base_cx, py - base_cy) <= base_r * 1.6f)
+			{
+				joy_active = true;
+				joy_finger = ev.tfinger.fingerID;
+			}
+
+			if (joy_active && ev.tfinger.fingerID == joy_finger)
+			{
+				float dx = px - base_cx, dy = py - base_cy;
+				const float dist = std::hypot(dx, dy);
+				if (dist > base_r) { dx = dx / dist * base_r; dy = dy / dist * base_r; }
+				joy_dx = dx;
+				joy_dy = dy;
+			}
+			else
+			{
+				auto it = std::find_if(fingers.begin(), fingers.end(),
+					[&](const ActiveTouch &f) { return f.id == ev.tfinger.fingerID; });
+				if (it != fingers.end()) { it->x = px; it->y = py; }
+				else fingers.push_back({ ev.tfinger.fingerID, px, py });
+			}
+		}
+		else if (ev.type == SDL_EVENT_FINGER_UP || ev.type == SDL_EVENT_FINGER_CANCELED)
+		{
+			if (joy_active && ev.tfinger.fingerID == joy_finger)
+			{
+				joy_active = false;
+				joy_dx = joy_dy = 0.0f;
+			}
+			fingers.erase(std::remove_if(fingers.begin(), fingers.end(),
+				[&](const ActiveTouch &f) { return f.id == ev.tfinger.fingerID; }), fingers.end());
+		}
+	}
+
+	uint8_t buttons() const
+	{
+		uint8_t mask = 0;
+		if (joy_active)
+		{
+			const float dz = base_r * 0.22f;
+			if (joy_dx < -dz) mask |= ngpc::BUTTON_LEFT;
+			if (joy_dx >  dz) mask |= ngpc::BUTTON_RIGHT;
+			if (joy_dy < -dz) mask |= ngpc::BUTTON_UP;
+			if (joy_dy >  dz) mask |= ngpc::BUTTON_DOWN;
+		}
+		for (const auto &f : fingers)
+		{
+			if (std::hypot(f.x - a_cx, f.y - a_cy) <= btn_r * 1.25f) mask |= ngpc::BUTTON_A;
+			if (std::hypot(f.x - b_cx, f.y - b_cy) <= btn_r * 1.25f) mask |= ngpc::BUTTON_B;
+			if (f.x >= start_rect.x && f.x <= start_rect.x + start_rect.w &&
+				f.y >= start_rect.y && f.y <= start_rect.y + start_rect.h) mask |= ngpc::BUTTON_OPTION;
+		}
+		return mask;
+	}
+
+	void render(SDL_Renderer *renderer, uint8_t active_mask)
+	{
+		update_layout(renderer);
+
+		// Temporarily disable logical presentation so controls render 1:1 in physical pixels
+		int lw = 0, lh = 0;
+		SDL_RendererLogicalPresentation mode;
+		SDL_GetRenderLogicalPresentation(renderer, &lw, &lh, &mode);
+		SDL_SetRenderLogicalPresentation(renderer, 0, 0, SDL_LOGICAL_PRESENTATION_DISABLED);
+
+		auto draw = [&](SDL_Texture *tex, SDL_FRect dst, bool pressed) {
+			SDL_SetTextureAlphaMod(tex, pressed ? 235 : 145);
+			SDL_RenderTexture(renderer, tex, nullptr, &dst);
+		};
+
+		draw(tex_base, { base_cx - base_r, base_cy - base_r, base_r * 2, base_r * 2 }, joy_active);
+		const float nub_r = base_r * 0.55f;
+		draw(tex_nub, { base_cx + joy_dx - nub_r, base_cy + joy_dy - nub_r, nub_r * 2, nub_r * 2 }, joy_active);
+		draw(tex_a, { a_cx - btn_r, a_cy - btn_r, btn_r * 2, btn_r * 2 }, active_mask & ngpc::BUTTON_A);
+		draw(tex_b, { b_cx - btn_r, b_cy - btn_r, btn_r * 2, btn_r * 2 }, active_mask & ngpc::BUTTON_B);
+		draw(tex_start, start_rect, active_mask & ngpc::BUTTON_OPTION);
+
+		SDL_SetRenderLogicalPresentation(renderer, lw, lh, mode);
+	}
+};
+#endif
 
 enum class ScaleMode { Sharp, Integer, Nearest };
 
@@ -902,6 +1063,10 @@ int main(int argc, char **argv)
 		std::fprintf(stderr, "cannot create window: %s\n", SDL_GetError());
 		return 1;
 	}
+	#ifdef __ANDROID__
+	TouchControls touch;
+	touch.init(renderer);
+    #endif
 #ifndef _WIN32
 	// The window's icon. On Windows the program's own icon resource (assets/icon/sonic-pocket.rc)
 	// serves, in every size it is wanted at; elsewhere there is no such resource to read.
@@ -1091,7 +1256,9 @@ int main(int argc, char **argv)
 		input_read.insert(input_read.end(), input_waiting.begin(), input_waiting.end());
 		input_waiting.clear();
 		uint8_t buttons = read_buttons(SDL_GetKeyboardState(nullptr), pad, enter_is_fullscreen);
-		if (!replay_path.empty())
+#ifdef __ANDROID__
+		buttons |= touch.buttons();
+#endif		if (!replay_path.empty())
 			buttons = machine->frame_count() < replay.size() ? replay[machine->frame_count()] : 0;
 		machine->set_buttons(buttons);
 		if (recording)
@@ -1217,6 +1384,15 @@ int main(int argc, char **argv)
 		SDL_Event event;
 		while (SDL_PollEvent(&event))
 		{
+#ifdef __ANDROID__
+			if (event.type == SDL_EVENT_FINGER_DOWN || event.type == SDL_EVENT_FINGER_MOTION ||
+				event.type == SDL_EVENT_FINGER_UP || event.type == SDL_EVENT_FINGER_CANCELED)
+			{
+				if (event.type == SDL_EVENT_FINGER_DOWN)
+					input_waiting.push_back(event.tfinger.timestamp);
+				touch.handle_event(event, renderer);
+			}
+#endif
 			if (event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat && is_game_key(event.key.scancode) &&
 					!is_fullscreen_key(event.key))
 				input_waiting.push_back(event.key.timestamp);
@@ -1357,6 +1533,10 @@ int main(int argc, char **argv)
 		SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
 		SDL_RenderClear(renderer);
 		SDL_RenderTexture(renderer, texture, nullptr, nullptr);
+#ifdef __ANDROID__
+		if (!pad) // Automatically hides when a physical Bluetooth/USB controller is connected
+			touch.render(renderer, touch.buttons());
+#endif
 		if (!vsync)
 		{
 			const uint64_t ready = SDL_GetTicksNS();
@@ -1524,6 +1704,9 @@ int main(int argc, char **argv)
 		SDL_DestroyAudioStream(audio);
 	SDL_DestroyTexture(texture);
 	SDL_DestroyRenderer(renderer);
+#ifdef __ANDROID__
+	touch.destroy();
+#endif
 	SDL_DestroyWindow(window);
 	SDL_Quit();
 	return 0;

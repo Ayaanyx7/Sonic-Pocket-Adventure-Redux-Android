@@ -6,7 +6,10 @@ import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
+import android.provider.Settings;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -35,6 +38,8 @@ public class SonicPocketActivity extends Activity {
     private static final long EXPECTED_CRC32 = 0x8bd22145L;
 
     private TextView statusText;
+    private boolean askedAllFiles = false;
+    private boolean readyToLaunch = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -105,6 +110,14 @@ public class SonicPocketActivity extends Activity {
         root.addView(card, cardParams);
 
         setContentView(root);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (readyToLaunch && askedAllFiles) {
+            startGameNow();
+        }
     }
 
     private File romFile() {
@@ -193,6 +206,19 @@ public class SonicPocketActivity extends Activity {
     }
 
     private void launchGame() {
+        readyToLaunch = true;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && !Environment.isExternalStorageManager()) {
+            if (!askedAllFiles) {
+                askedAllFiles = true;
+                startActivity(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                        Uri.parse("package:" + getPackageName())));
+                return;
+            }
+        }
+        startGameNow();
+    }
+
+    private void startGameNow() {
         Intent intent = new Intent(this, com.sega.sonicpocketadventure.GameActivity.class);
         startActivity(intent);
         finish();

@@ -40,6 +40,7 @@ public class SonicPocketActivity extends Activity {
     private TextView statusText;
     private boolean askedAllFiles = false;
     private boolean readyToLaunch = false;
+    private boolean leftForSettings = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -113,9 +114,17 @@ public class SonicPocketActivity extends Activity {
     }
 
     @Override
+    protected void onPause() {
+        super.onPause();
+        if (askedAllFiles) {
+            leftForSettings = true;
+        }
+    }
+
+    @Override
     protected void onResume() {
         super.onResume();
-        if (readyToLaunch && askedAllFiles) {
+        if (readyToLaunch && leftForSettings) {
             startGameNow();
         }
     }
@@ -210,8 +219,12 @@ public class SonicPocketActivity extends Activity {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && !Environment.isExternalStorageManager()) {
             if (!askedAllFiles) {
                 askedAllFiles = true;
-                startActivity(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
-                        Uri.parse("package:" + getPackageName())));
+                try {
+                    startActivity(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                            Uri.parse("package:" + getPackageName())));
+                } catch (Exception e) {
+                    startActivity(new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION));
+                }
                 return;
             }
         }

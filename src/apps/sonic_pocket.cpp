@@ -498,6 +498,10 @@ fs::path save_path()
 	return path;
 }
 
+fs::path settings_path()
+{
+	return save_path().replace_filename("settings.txt");
+}
 // What is remembered between runs, in a file of `key=value` lines. The aspect
 // and the scale mode follow the keys that change them; the frame delay and the
 // audio latency are only read (edit the file, or give the options for one run).

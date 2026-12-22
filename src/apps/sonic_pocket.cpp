@@ -1258,7 +1258,8 @@ int main(int argc, char **argv)
 		uint8_t buttons = read_buttons(SDL_GetKeyboardState(nullptr), pad, enter_is_fullscreen);
 #ifdef __ANDROID__
 		buttons |= touch.buttons();
-#endif		if (!replay_path.empty())
+#endif
+	    if (!replay_path.empty())
 			buttons = machine->frame_count() < replay.size() ? replay[machine->frame_count()] : 0;
 		machine->set_buttons(buttons);
 		if (recording)

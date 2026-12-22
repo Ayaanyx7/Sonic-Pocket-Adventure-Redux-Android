@@ -1,0 +1,36 @@
+name: Generate Touch Sprites Header
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-header:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Pillow and generate header
+        run: |
+          python -m pip install pillow
+          python tools/make_touch_header.py
+
+      - name: Commit generated touch_sprites.h
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@https://github.com"
+          git add src/apps/touch_sprites.h
+          if ! git diff --staged --quiet; then
+            git commit -m "Generate src/apps/touch_sprites.h from touch sprites"
+            git push
+          else
+            echo "No changes to touch_sprites.h"
+          fi

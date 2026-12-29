@@ -86,6 +86,11 @@ public:
 	// way through the last frame (0 when not easing: a view of the stock width, no
 	// level, a title card or the act clear, or the picture as drawn).
 	int ease_at(double s) const;
+public:
+    void set_life_top_right(bool top_right) { m_life_top_right = top_right; }
+
+private:
+    bool m_life_top_right = false;
 
 private:
 	struct Track

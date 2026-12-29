@@ -167,12 +167,6 @@ constexpr int ASPECT_COUNT = 4;
 void set_device_aspect(int screen_w, int screen_h);
 int aspect_width(Aspect aspect);
 
-constexpr int aspect_width(Aspect aspect)
-{
-	// 152 lines * 16/10 = 243.2 and * 16/9 = 270.2
-	return aspect == Aspect::Wide16x10 ? 243 : aspect == Aspect::Wide16x9 ? 270 : 160;
-}
-
 const char *aspect_name(Aspect aspect);              // "original", "16:10", "16:9"
 bool parse_aspect(const char *text, Aspect &aspect); // those names, plus "16x10", "16x9"
 Aspect next_aspect(Aspect aspect);                   // cycles through the three

@@ -39,18 +39,8 @@ constexpr uint8_t REG_XBC = 1, REG_XIZ = 6;
 constexpr uint8_t REG_IY = 0xDD;
 
 // The game's rows, by where its own code has them (0 to 5 are its cursor's rows).
-enum Row : uint8_t
-{
-	Difficulty,
-	TimeOut,
-	Player,
-	DropDash,
-	SoundTest,
-	SpecialStage,
-	FrameRate,
-	AspectRatio,
-};
-constexpr int MAX_ROWS = 8;
+enum Row : uint8_t { Difficulty, TimeOut, Player, DropDash, SoundTest, SpecialStage, FrameRate, AspectRatio, LifePos };
+constexpr int MAX_ROWS = 9;
 
 bool game_owns(Row row)
 {
@@ -67,6 +57,7 @@ int row_list(int unlocked, Row *list)
 	list[n++] = TimeOut;
 	list[n++] = Player;
 	list[n++] = DropDash;
+	list[n++] = LifePos;
 	if (unlocked >= 1)
 		list[n++] = SoundTest;
 	if (unlocked >= 2)
@@ -273,6 +264,7 @@ const char *row_label(Row row)
 	case DropDash: return "DROP DASH";
 	case FrameRate: return "FRAME RATE";
 	case AspectRatio: return "ASPECT";
+	case LifePos: return "LIFE ICON";
 	default: return "";
 	}
 }
@@ -304,6 +296,9 @@ void load_font(tlcs900_device &cpu)
 	}
 }
 
+int slot_tile_row(int slot) { return slot == 8 ? 18 : MAP_ROWS_FIRST + 2 * slot; }
+int slot_bar_y(int slot) { return slot == 8 ? BAR_FIRST + BAR_STEP * 7 + 8 : BAR_FIRST + BAR_STEP * slot; }
+
 void draw_rows(tlcs900_device &cpu, State &st, int unlocked)
 {
 	Row list[MAX_ROWS];
@@ -313,7 +308,7 @@ void draw_rows(tlcs900_device &cpu, State &st, int unlocked)
 	// the rows they are on here) or ours; the old AUTO POWER OFF and EXIT are cleared with them.
 	for (int slot = 3; slot < MAX_ROWS; ++slot)
 	{
-		const int row = MAP_ROWS_FIRST + 2 * slot;
+		const int row = slot_tile_row(slot);
 		if (slot < count && game_owns(list[slot]))
 			continue;
 		clear_row(cpu, row);
@@ -325,6 +320,7 @@ void draw_rows(tlcs900_device &cpu, State &st, int unlocked)
 		case DropDash: put_value_map(cpu, row, st.options.drop_dash ? MAP_ON : MAP_OFF); break;
 		case FrameRate: put_value_text(cpu, row, refresh_text(st.options.refresh)); break;
 		case AspectRatio: put_value_text(cpu, row, aspect_text(st.options.aspect)); break;
+		case LifePos: put_value_text(cpu, row, st.options.life_top_right ? "TOP RIGHT" : "ORIGINAL"); break;
 		default: break;
 		}
 	}
@@ -371,6 +367,7 @@ bool step_row(State &st, Row row, int direction)
 		st.options.aspect = ASPECT_CHOICES[next];
 		return true;
 	}
+	case LifePos: st.options.life_top_right = !st.options.life_top_right; return true;
 	default:
 		return false;
 	}
@@ -463,7 +460,7 @@ void on_tick(tlcs900_device &cpu, void *)
 	}
 	row = list[slot];
 	st.row = row;
-	st.bar_y = BAR_FIRST + BAR_STEP * slot;
+	st.bar_y = slot_bar_y(slot);
 	if (hand_over && game_owns(row))
 		cpu.WRMEM(task + TASK_ROW, static_cast<uint8_t>(game_row(row)));
 	else if (hand_over)

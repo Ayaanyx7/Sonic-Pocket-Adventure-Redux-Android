@@ -394,15 +394,22 @@ SpriteShift Interpolator::sprite_shift(double s, int left, int right, bool wide,
 			if (!object.hud && !shift.card[i])
 				shift.dy[i] -= ease_y;
 			shift.ref_x[i] = object.x;
-			// The HUD belongs to the edges of the picture, not to the
-			// stock screen in the middle of it.
-			if (object.hud)
+		}
+		if (object.hud)
+		{
+			if (m_life_top_right && object.y >= 100)
+			{
+				shift.dx[i] += 116 + (wide ? right : 0);
+				shift.dy[i] -= 128;
+				if (!wide)
+					shift.ref_x[i] = object.x;
+			}
+			else if (wide)
 				shift.dx[i] += object.x < 80 ? -left : right;
 		}
 	}
 	return shift;
 }
-
 
 void Interpolator::render(double s, uint32_t *out) const
 {

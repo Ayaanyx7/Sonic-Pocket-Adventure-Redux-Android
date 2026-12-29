@@ -14,7 +14,7 @@
 namespace k2ge_render {
 
 constexpr int LINES = 152;
-constexpr int MAX_WIDTH = 320;     // the widest view (a scroll plane's own ring is 256 pixels)
+constexpr int MAX_WIDTH = 400; // supports up to ~2.63:1 ultra-wide displays
 constexpr int SPRITES = 64;
 // A picture between two game ticks places the level's scroll planes and the sprites to a
 // fraction of a pixel, SUBPIXELS to the pixel (see LineRegs::sub1x and SpriteShift::sub):
@@ -71,8 +71,8 @@ struct Frame
 // The scene holds the columns of the widest view at any placement: the extra
 // width (up to 110 pixels, 14 columns) may all lie to one side of the screen's
 // 21 columns.
-constexpr int WIDE_LEFT_COLS = 14; // columns held to the left of the screen's first
-constexpr int WIDE_COLS = 52;      // tile columns held: 416 pixels
+constexpr int WIDE_LEFT_COLS = 30; // covers up to 240 extra px on either side
+constexpr int WIDE_COLS = 82;      // 30 left + 21 screen + 30 right + 1 margin
 // A wide view moves the level up and down on the screen to ease the camera (see
 // Interpolator::ease_at) by at most this many pixels, which uncovers that much
 // above or below the screen: the game must keep its sprites and objects there.
@@ -161,14 +161,11 @@ struct View
 };
 
 // The shapes of picture the host offers. All keep the machine's 152 lines.
-enum class Aspect { Original, Wide16x10, Wide16x9 };
-constexpr int ASPECT_COUNT = 3;
+enum class Aspect { Original, Wide16x10, Wide16x9, Device };
+constexpr int ASPECT_COUNT = 4;
 
-constexpr int aspect_width(Aspect aspect)
-{
-	// 152 lines * 16/10 = 243.2 and * 16/9 = 270.2
-	return aspect == Aspect::Wide16x10 ? 243 : aspect == Aspect::Wide16x9 ? 270 : 160;
-}
+void set_device_aspect(int screen_w, int screen_h);
+int aspect_width(Aspect aspect);
 
 const char *aspect_name(Aspect aspect);              // "original", "16:10", "16:9"
 bool parse_aspect(const char *text, Aspect &aspect); // those names, plus "16x10", "16x9"

@@ -284,8 +284,13 @@ const char *refresh_text(int refresh)
 
 const char *aspect_text(k2ge_render::Aspect aspect)
 {
-	return aspect == k2ge_render::Aspect::Wide16x9 ? "16:9" :
-			aspect == k2ge_render::Aspect::Wide16x10 ? "16:10" : "ORIGINAL";
+	switch (aspect)
+	{
+	case k2ge_render::Aspect::Device:    return "DEVICE";
+	case k2ge_render::Aspect::Wide16x9:  return "16:9";
+	case k2ge_render::Aspect::Wide16x10: return "16:10";
+	default:                             return "ORIGINAL";
+	}
 }
 
 void load_font(tlcs900_device &cpu)
@@ -331,7 +336,11 @@ void draw_rows(tlcs900_device &cpu, State &st, int unlocked)
 
 constexpr int REFRESH_CHOICES[] = { 60, 90, 120 };
 constexpr k2ge_render::Aspect ASPECT_CHOICES[] = {
-	k2ge_render::Aspect::Wide16x9, k2ge_render::Aspect::Wide16x10, k2ge_render::Aspect::Original };
+	k2ge_render::Aspect::Device,
+	k2ge_render::Aspect::Wide16x9,
+	k2ge_render::Aspect::Wide16x10,
+	k2ge_render::Aspect::Original
+};
 
 template <typename T, size_t N>
 int index_of(const T (&choices)[N], const T &value)
@@ -358,7 +367,7 @@ bool step_row(State &st, Row row, int direction)
 	}
 	case AspectRatio:
 	{
-		const int next = (index_of(ASPECT_CHOICES, st.options.aspect) + direction + 3) % 3;
+		const int next = (index_of(ASPECT_CHOICES, st.options.aspect) + direction + 4) % 4;
 		st.options.aspect = ASPECT_CHOICES[next];
 		return true;
 	}

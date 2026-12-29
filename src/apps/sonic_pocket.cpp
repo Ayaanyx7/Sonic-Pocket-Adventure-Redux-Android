@@ -1077,6 +1077,11 @@ int main(int argc, char **argv)
 		std::fprintf(stderr, "cannot create window: %s\n", SDL_GetError());
 		return 1;
 	}
+	{
+    int out_w = 0, out_h = 0;
+    SDL_GetRenderOutputSize(renderer, &out_w, &out_h);
+    k2ge_render::set_device_aspect(out_w, out_h);
+	}
 	#ifdef __ANDROID__
 	TouchControls touch;
 	touch.init(renderer);
@@ -1125,7 +1130,8 @@ int main(int argc, char **argv)
 	// maximized window keeps its size, so that is left until it is a plain window again.
 	bool window_shape_stale = false;
 	auto reshape_window = [&]() {
-		if (SDL_GetWindowFlags(window) & (SDL_WINDOW_FULLSCREEN | SDL_WINDOW_MAXIMIZED))
+		if (aspect == k2ge_render::Aspect::Device ||
+			(SDL_GetWindowFlags(window) & (SDL_WINDOW_FULLSCREEN | SDL_WINDOW_MAXIMIZED)))
 		{
 			window_shape_stale = true;
 			return;
@@ -1464,6 +1470,14 @@ int main(int argc, char **argv)
 				enter_is_fullscreen = false;
 			else if (event.type == SDL_EVENT_WINDOW_LEAVE_FULLSCREEN && window_shape_stale)
 				reshape_window();
+			else if (event.type == SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED)
+			{
+				int out_w = 0, out_h = 0;
+				SDL_GetRenderOutputSize(renderer, &out_w, &out_h);
+				k2ge_render::set_device_aspect(out_w, out_h);
+				if (aspect == k2ge_render::Aspect::Device)
+					apply_aspect(false);
+			}
 			else if (event.type == SDL_EVENT_KEY_DOWN && event.key.scancode == SDL_SCANCODE_F9 && recording)
 			{
 				bookmarks << machine->frame_count() - 1 << std::endl;

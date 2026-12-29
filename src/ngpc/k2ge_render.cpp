@@ -9,9 +9,40 @@
 
 namespace k2ge_render {
 
+namespace {
+int g_device_width = 270;
+}
+
+void set_device_aspect(int screen_w, int screen_h)
+{
+	if (screen_w <= 0 || screen_h <= 0)
+		return;
+	if (screen_w < screen_h)
+		std::swap(screen_w, screen_h);
+	const int w = (LINES * screen_w + screen_h / 2) / screen_h;
+	g_device_width = std::clamp(w, 160, MAX_WIDTH);
+}
+
+int aspect_width(Aspect aspect)
+{
+	switch (aspect)
+	{
+	case Aspect::Wide16x10: return 243;
+	case Aspect::Wide16x9:  return 270;
+	case Aspect::Device:    return g_device_width;
+	default:                return 160;
+	}
+}
+
 const char *aspect_name(Aspect aspect)
 {
-	return aspect == Aspect::Wide16x10 ? "16:10" : aspect == Aspect::Wide16x9 ? "16:9" : "original";
+	switch (aspect)
+	{
+	case Aspect::Wide16x10: return "16:10";
+	case Aspect::Wide16x9:  return "16:9";
+	case Aspect::Device:    return "device";
+	default:                return "original";
+	}
 }
 
 bool parse_aspect(const char *text, Aspect &aspect)
@@ -22,12 +53,15 @@ bool parse_aspect(const char *text, Aspect &aspect)
 		aspect = Aspect::Wide16x10;
 	else if (!std::strcmp(text, "16:9") || !std::strcmp(text, "16x9"))
 		aspect = Aspect::Wide16x9;
+	else if (!std::strcmp(text, "device"))
+		aspect = Aspect::Device;
 	else
 		return false;
 	return true;
 }
 
 Aspect next_aspect(Aspect aspect)
+
 {
 	return static_cast<Aspect>((static_cast<int>(aspect) + 1) % ASPECT_COUNT);
 }

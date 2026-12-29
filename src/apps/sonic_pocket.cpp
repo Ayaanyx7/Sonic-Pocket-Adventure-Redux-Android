@@ -512,6 +512,7 @@ struct Settings
 	double frame_delay = 0;                      // see parse_frame_delay
 	int audio_latency = AUDIO_LATENCY_DEFAULT;    // frames
 	bool drop_dash = false;
+	bool life_top_right = false;
 	int refresh = 60;                             // see parse_refresh
 	int vsync = 2;                                // 0: auto, 1: on, 2: off (see parse_vsync)
 	fs::path rom;                                 // where the cartridge was last found
@@ -537,6 +538,8 @@ Settings load_settings()
 			settings.audio_latency = std::clamp(std::atoi(value.c_str()), 1, AUDIO_LATENCY_MAX);
 		else if (key == "drop-dash")
 			settings.drop_dash = value == "1" || value == "on";
+		else if (key == "life-top-right")
+			settings.life_top_right = value == "1" || value == "on";
 		else if (key == "refresh")
 			parse_refresh(value, settings.refresh);
 		else if (key == "vsync")
@@ -560,6 +563,7 @@ void save_settings(const Settings &settings)
 		file << "frame-delay=" << settings.frame_delay << "\n";
 	file << "audio-latency=" << settings.audio_latency << "\n";
 	file << "drop-dash=" << (settings.drop_dash ? "on" : "off") << "\n";
+	file << "life-top-right=" << (settings.life_top_right ? "on" : "off") << "\n";
 	file << "refresh=" << refresh_name(settings.refresh) << "\n";
 	file << "vsync=" << vsync_name(settings.vsync) << "\n";
 	if (!settings.rom.empty())
@@ -831,6 +835,7 @@ int main(int argc, char **argv)
 	double frame_delay = stored.frame_delay;
 	int audio_latency = stored.audio_latency;
 	bool drop_dash = stored.drop_dash;
+	bool life_top_right = stored.life_top_right;
 	int refresh = stored.refresh;   // pictures a second to show, 0: every refresh of the display
 	int vsync_mode = stored.vsync;  // see parse_vsync
 	int window_width = 0, window_height = 0;   // 0: from --scale
@@ -1039,6 +1044,7 @@ int main(int argc, char **argv)
 		options.drop_dash = drop_dash;
 		options.refresh = menu_refresh(refresh);
 		options.aspect = aspect;
+		options.life_top_right = life_top_right;
 		ngpc::set_host_options(options);
 	};
 	publish_options();
@@ -1056,6 +1062,7 @@ int main(int argc, char **argv)
 	k2ge_render::View view = k2ge_render::aspect_view(aspect);
 	k2ge_render::Interpolator interpolator(view);
 	interpolator.set_subpixel(subpixel);
+	interpolator.set_life_top_right(life_top_right);
 	ngpc::SpriteTrace sprite_trace(*machine);
 	ngpc::LevelMap level_map(machine->cartridge());
 	bool finale = false;   // the last fight's pod has been hit (LevelRam::finale)
@@ -1384,6 +1391,12 @@ int main(int argc, char **argv)
 			ngpc::set_drop_dash(drop_dash);
 			stored.drop_dash = drop_dash;
 			std::printf("drop dash: %s\n", drop_dash ? "on" : "off");
+		}
+		if (changed.life_top_right != life_top_right)
+		{
+			life_top_right = changed.life_top_right;
+			interpolator.set_life_top_right(life_top_right);
+			stored.life_top_right = life_top_right;
 		}
 		save_settings(stored);
 	};

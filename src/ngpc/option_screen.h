@@ -41,6 +41,7 @@ struct HostOptions
 	bool drop_dash = false;
 	int refresh = 60;                                                  // 60, 90 or 120
 	k2ge_render::Aspect aspect = k2ge_render::Aspect::Wide16x9;
+    bool life_top_right = false; // false (original) true (like the sonic mobile ports)
 };
 
 // Switches the screen's rows on or off. The hooks are installed the first time it is

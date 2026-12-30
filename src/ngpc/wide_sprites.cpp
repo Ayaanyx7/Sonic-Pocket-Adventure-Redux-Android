@@ -271,8 +271,13 @@ void player_left(tlcs900_device &cpu, void *)
 
 void player_right(tlcs900_device &cpu, void *)
 {
-	if (s_arena)
-		*cpu.get_reg16_current(REG_BC) = static_cast<uint16_t>(PLAYER_RIGHT_BOUND + s_arena_right);
+    if (s_arena)
+    {
+        // Level ROM data only extends 64px past the 160px screen (x = 224);
+        // cap the right arena bound so Sonic cannot walk past the physical floor.
+        const int safe_right = std::min(s_arena_right, 76); // 148 + 76 = 224px
+        *cpu.get_reg16_current(REG_BC) = static_cast<uint16_t>(PLAYER_RIGHT_BOUND + safe_right);
+	}
 }
 
 void space_player_left(tlcs900_device &cpu, void *)

@@ -451,14 +451,14 @@ bool LevelMap::build(const k2ge_render::Frame &frame, const LevelRam &ram, k2ge_
 	if (scene.arena || ram.act_clear)
 	{
 		scene.min_x = 0;
-		scene.max_x = level_width;
+		scene.max_x = level_width + 128;
 	}
 	// On the way to such a place the view has to be as it will be there, or it
 	// would slide away from the level's end as the camera nears it and snap back
 	// when the camera locks: the level goes 64 pixels past the camera's last
 	// position, more than a wide view's side needs, so it is shown.
 	else if (arena_level(ram) || plane1_block_level(ram))
-		scene.max_x = level_width;
+		scene.max_x = level_width + 128;
 
 	// In an arena the game moves a boss's body about as a block of plane 1's
 	// tiles, by scrolling the plane. The ring is 256 pixels and a wide view

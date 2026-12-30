@@ -163,8 +163,8 @@ uint16_t LevelMap::entry(const Header &header, int plane, int column, int row) c
 
 uint16_t LevelMap::scene_entry(const Header &header, int plane, int column, int row, bool extend) const
 {
-	if (extend && plane == 1 && m_last_column >= 0 && column / 4 > m_last_column && column / 4 < header.width)
-		column = m_last_column * 4 + 3;
+	if (extend && plane == 1 && m_last_column >= 0 && column / 4 > m_last_column)
+		column = m_last_column * 4 + (column & 3);
 	return entry(header, plane, column, row);
 }
 
